@@ -72,7 +72,7 @@ def draw_to_ordered_vector(row, n=N_NUM):
     """Convert a draw row to ordered vector (preserves R1 < R2 < ... < R6 position info)."""
     v = np.zeros(6, dtype=np.float32)
     for i, c in enumerate(MAIN_COLS):
-        v[i] = float(row[c]) / n  # Normalize to [0,1]
+        v[i] = (float(row[c]) - 1) / (n - 1)  # Normalize to [0,1] range
     return v
 
 def compute_features(row, prev_row=None):
@@ -82,11 +82,11 @@ def compute_features(row, prev_row=None):
     # Gaps between consecutive numbers
     nums = [row[c] for c in MAIN_COLS]
     gaps = [nums[i+1] - nums[i] for i in range(5)]
-    features.extend([g / N_NUM for g in gaps])  # 5 features
+    features.extend([g / (N_NUM - 1) for g in gaps])  # 5 features
     
     # Distribution metrics
-    features.append(np.std(nums) / N_NUM)  # spread
-    features.append(np.mean(nums) / N_NUM)  # center
+    features.append(np.std(nums) / (N_NUM - 1))  # spread
+    features.append((np.mean(nums) - 1) / (N_NUM - 1))  # center (normalized from [1,N] to [0,1])
     
     # Low/mid/high count
     low = sum(1 for n in nums if n <= 18)
@@ -122,7 +122,8 @@ def topk_from_probs(p, k=6):
 
 def ordered_to_numbers(ordered_vector, n=N_NUM):
     """Convert normalized ordered vector back to actual numbers."""
-    return np.round(ordered_vector * n).astype(int)
+    # Convert from [0,1] back to [1, n] range
+    return np.round(ordered_vector * (n - 1) + 1).astype(int)
 
 def eval_hits_top6(model, X_eval, y_eval) -> float:
     """Evaluate model by counting average matches between predicted and actual top-6 numbers."""
